@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadoras de Alfombras a Medida — Teplon y Salgueiro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      @page { margin: 12mm; }
+      body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto p-4 md:p-8">
+    <!-- Cabecera principal con selector de proveedor -->
+    <header class="bg-slate-900 text-white rounded-2xl p-6 shadow-md mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Leroy Merlin Nigrán · Alfombras a Medida</span>
+        <h1 class="text-2xl md:text-3xl font-bold mt-1">Calculadora de Presupuestos</h1>
+        <p class="text-slate-300 text-sm mt-1">Consulta de referencias, cálculo de superficies y cenefas</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <div class="bg-slate-800 p-1 rounded-xl flex gap-1">
+          <button id="tabTeplonBtn" onclick="switchTab('teplon')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-950 transition cursor-pointer">
+            Teplon
+          </button>
+          <button id="tabSalgueiroBtn" onclick="switchTab('salgueiro')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+            Salgueiro
+          </button>
+        </div>
+        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold px-4 py-2 rounded-xl text-sm transition cursor-pointer">
+          Imprimir / PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SECCIÓN TEPLON ==================== -->
+    <main id="secTeplon" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Panel Izquierdo Teplon -->
+        <section class="lg:col-span-1 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5 no-print">
+          <!-- Selector Rectangular / Redonda -->
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Forma de la alfombra</label>
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+              <button id="btnFormaRect" onclick="setFormaTeplon('rect')" class="py-2 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer">
+                Rectangular
+              </button>
+              <button id="btnFormaRed" onclick="setFormaTeplon('red')" class="py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                Redonda
+              </button>
+            </div>
+          </div>
+
+          <!-- Referencia Tejido -->
+          <div>
+            <label for="tepRefInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Código Tejido Teplon (m²)</label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                id="tepRefInput"
+                value="17389771"
+                placeholder="Ej. 17389771"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <button onclick="calcularTeplon()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3.5 py-2 rounded-xl text-sm transition cursor-pointer">
+                Buscar
+              </button>
+            </div>
+            <p id="tepDescPreview" class="text-xs font-medium text-emerald-700 mt-1.5">M2 TEPLON ORO/NATURAL — 84,99 €/m²</p>
+          </div>
+
+          <!-- Medidas Rectangular -->
+          <div id="tepInputsRect" class="border-t border-slate-100 pt-4 space-y-3">
+            <h2 class="text-sm font-semibold text-slate-700">Medidas (centímetros)</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="tepAncho" class="block text-xs font-medium text-slate-600 mb-1">Ancho (cm)</label>
+                <input type="number" id="tepAncho" value="200" min="10" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="tepLargo" class="block text-xs font-medium text-slate-600 mb-1">Largo (cm)</label>
+                <input type="number" id="tepLargo" value="230" min="10" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+            <p class="text-xs text-slate-500">Bobina máx. 200 cm (hasta 250 cm con cenefa especial 25 cm). Mínimo facturable: 1 m².</p>
+          </div>
+
+          <!-- Medidas Redonda -->
+          <div id="tepInputsRed" class="hidden border-t border-slate-100 pt-4 space-y-3">
+            <h2 class="text-sm font-semibold text-slate-700">Diámetro (centímetros)</h2>
+            <div>
+              <label for="tepDiametro" class="block text-xs font-medium text-slate-600 mb-1">Diámetro (múltiplo de 10)</label>
+              <input type="number" id="tepDiametro" value="160" min="50" max="240" step="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <p class="text-xs text-slate-500">Superficie calculada con $\pi \cdot d$ según tarifa Teplon.</p>
+          </div>
+
+          <!-- Cenefa -->
+          <div class="border-t border-slate-100 pt-4">
+            <label for="tepCenefaSelect" class="block text-sm font-semibold text-slate-700 mb-1.5">Tipo de Cenefa</label>
+            <select id="tepCenefaSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="0">0 — Sin cenefa (0,00 €/ml)</option>
+              <option value="1">1 — Estándar 10 cm (Ref. 16274846 · 22,99 €/ml)</option>
+              <option value="2">2 — Especial 25 cm (Ref. 17873212 · 25,29 €/ml)</option>
+              <option value="3" selected>3 — Interior 5 cm (Ref. 82285321 · 26,99 €/ml)</option>
+              <option value="4">4 — Interior 10 cm (Ref. 82285322 · 26,99 €/ml)</option>
+            </select>
+          </div>
+
+          <!-- Descuento 15% -->
+          <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+            <label for="tepDtoCheck" class="text-sm font-medium text-slate-700 cursor-pointer">Aplicar Descuento 15% (PVP)</label>
+            <input type="checkbox" id="tepDtoCheck" checked class="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+          </div>
+        </section>
+
+        <!-- Panel Derecho Teplon: Desglose y Pyxis -->
+        <section class="lg:col-span-2 space-y-6">
+          <!-- Tarjeta de Validación y Desglose -->
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 print-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Presupuesto Alfombra Teplon</span>
+                <h2 id="tepTitulo" class="text-2xl font-bold text-slate-900">M2 TEPLON ORO/NATURAL</h2>
+              </div>
+              <span id="tepBadgeForma" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Rectangular</span>
+            </div>
+
+            <!-- Alertas dinámicas -->
+            <div id="tepErrorBox" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+            <div id="tepAvisoCenefa" class="hidden mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium"></div>
+            <div id="tepAvisoEmpalme" class="hidden no-print mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs"></div>
+
+            <!-- Desglose económico -->
+            <div id="tepDesgloseContainer" class="mt-5 space-y-4">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                      <th class="py-2 px-3">Concepto</th>
+                      <th class="py-2 px-3">Referencia</th>
+                      <th class="py-2 px-3 text-right">Cantidad</th>
+                      <th class="py-2 px-3 text-right">Precio Unit.</th>
+                      <th class="py-2 px-3 text-right">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tepTablaDesglose" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+
+              <!-- Totales -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs text-slate-500 block">Presupuesto Base (sin dto.)</span>
+                    <span id="tepTotalBase" class="text-lg font-bold text-slate-800">—</span>
+                  </div>
+                </div>
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+                  <div>
+                    <span id="tepLabelFinal" class="text-xs text-amber-800 font-semibold block">PVP Final (con 15% dto.)</span>
+                    <span id="tepTotalFinal" class="text-2xl font-extrabold text-amber-950">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Datos para PYXIS -->
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 print-card no-print">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Datos para PYXIS</h3>
+                <p class="text-xs text-slate-500">Líneas exactas a introducir en el sistema de pedido</p>
+              </div>
+              <button id="btnCopiarTeplon" onclick="copiarPyxisTeplon()" class="no-print text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Copiar líneas para Pyxis
+              </button>
+            </div>
+
+            <div id="tepPyxisGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== SECCIÓN SALGUEIRO ==================== -->
+    <main id="secSalgueiro" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section class="lg:col-span-1 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5 no-print">
+          <div>
+            <label for="salRefInput" class="block text-sm font-semibold text-slate-700 mb-1.5">Referencia Salgueiro</label>
+            <div class="flex gap-2">
+              <input type="text" id="salRefInput" value="83453782" placeholder="Ej. 83453782" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <button onclick="buscarSalgueiro()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3.5 py-2 rounded-xl text-sm transition cursor-pointer">
+                Buscar
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4">
+            <h2 class="text-sm font-semibold text-slate-700 mb-3">Medidas (metros)</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="salAncho" class="block text-xs font-medium text-slate-600 mb-1">Ancho (m)</label>
+                <input type="number" id="salAncho" step="0.01" min="0.1" max="4" value="2.30" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="salLargo" class="block text-xs font-medium text-slate-600 mb-1">Largo (m)</label>
+                <input type="number" id="salLargo" step="0.01" min="0.1" value="3.70" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+            <div class="mt-3 flex items-center gap-2">
+              <input type="checkbox" id="salRedonda" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500 h-4 w-4" />
+              <label for="salRedonda" class="text-xs text-slate-600">Alfombra redonda (se calcula como cuadrada)</label>
+            </div>
+            <div id="salAlertaAncho" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              Ancho máximo permitido: 4,00 metros.
+            </div>
+            <div id="salAlertaRedonda" class="hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+              Para alfombra redonda, iguala Ancho y Largo (diámetro).
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-600">Superficie total:</span>
+              <span id="salM2" class="font-bold text-slate-900">8,51 m²</span>
+            </div>
+            <div class="flex justify-between text-xs text-slate-500 mt-1">
+              <span>Dimensiones (cm):</span>
+              <span id="salCm">230 x 370 cm</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="lg:col-span-2 space-y-6">
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 print-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Modelo y Color</span>
+                <h2 id="salTitulo" class="text-2xl font-bold text-slate-900">—</h2>
+              </div>
+              <div class="flex gap-2">
+                <span id="salBadgeTipo" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">—</span>
+                <span id="salBadgeColor" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">—</span>
+                <span id="salBadgeNum" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Nº —</span>
+              </div>
+            </div>
+            <div id="salError" class="hidden mt-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+            <div id="salTablaWrap" class="mt-4 overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th class="py-2.5 px-3">Sel.</th>
+                    <th class="py-2.5 px-3">Acabado / Borde</th>
+                    <th class="py-2.5 px-3">Referencia</th>
+                    <th class="py-2.5 px-3 text-right">Precio / m²</th>
+                    <th class="py-2.5 px-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="salBordesBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 print-card no-print">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-slate-900">Datos para PYXIS</h3>
+              <button id="btnCopiarSal" onclick="copiarPyxisSal()" class="no-print text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Copiar datos para Pyxis
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs text-slate-500 block">Código seleccionado</span>
+                <span id="salResCod" class="text-lg font-mono font-bold text-slate-900">—</span>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs text-slate-500 block">Cantidad (m²)</span>
+                <span id="salResCant" class="text-lg font-bold text-slate-900">—</span>
+              </div>
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                <span class="text-xs text-amber-800 block">Importe Total</span>
+                <span id="salResTot" class="text-xl font-extrabold text-amber-900">—</span>
+              </div>
+            </div>
+            <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-1">
+              <div><span class="font-semibold text-slate-700">Descripción:</span> <span id="salResDesc">—</span></div>
+              <div><span class="font-semibold text-slate-700">Dimensiones:</span> <span id="salResDim">—</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const BASE_TEPLON = {"16274692": {"desc": "M2 TEPLON CREMA/BRONCE", "pv": 84.99}, "16274706": {"desc": "M2 TEPLON BEIGE/NATURAL", "pv": 84.99}, "16274713": {"desc": "M2 TEPLON NEGRO/GRIS", "pv": 85.99}, "16274734": {"desc": "M2 TEPLON LISO 232 NEGRO", "pv": 84.99}, "16274741": {"desc": "M2 TEPLON LISO 239 CREMA", "pv": 84.99}, "16274762": {"desc": "M2 TEPLON ROJO/GRIS", "pv": 85.99}, "16274783": {"desc": "M2 TEPLON ROJO/NEGRO", "pv": 84.99}, "16274790": {"desc": "M2 TEPLON LISO 406 BEIGE", "pv": 84.99}, "16274804": {"desc": "M2 TEPLON LISO 222 NATURAL", "pv": 84.99}, "16274811": {"desc": "M2 TEPLON GRIS/NEGRO", "pv": 84.99}, "16274825": {"desc": "M2 TEPLON NATURAL/BEIGE", "pv": 84.99}, "16274846": {"desc": "ML CONF CENEFA TEPLON ESTANDAR 10 CM", "pv": 22.99}, "16274853": {"desc": "M2 TEPLON LISO 225 MARRÓN", "pv": 85.99}, "16274860": {"desc": "M2 TEPLON BRONCE/CREMA", "pv": 84.99}, "16274895": {"desc": "M2 TEPLON LISO 409 ROJO", "pv": 84.99}, "16274944": {"desc": "M2 TEPLON LISO 229 GRIS", "pv": 85.99}, "16274972": {"desc": "M2 TEPLON LISO 403 BRONCE", "pv": 84.99}, "16567495": {"desc": "TEPLON 140X200 GRIS CENEFA NEGRO", "pv": 329.0}, "16567516": {"desc": "TEPLON 160X230 GRIS CENEFA NEGRO", "pv": 409.0}, "16567523": {"desc": "TEPLON 220X300 GRIS CENEFA NEGRO", "pv": 699.0}, "16567551": {"desc": "TEPLON 220X300 NATURAL CENEFA BEIGE", "pv": 699.0}, "16567572": {"desc": "TEPLON 100X150 CENTRO NG CENEFA GRIS", "pv": 219.0}, "16567593": {"desc": "TEPLON 140X200 BRONCE CENEFA CREMA", "pv": 329.0}, "16567600": {"desc": "TEPLON 70X120 GRIS CENEFA NEGRO", "pv": 135.0}, "16567663": {"desc": "TEPLON 100X150 GRIS CENEFA NEGRO", "pv": 219.0}, "16567691": {"desc": "TEPLON 160X230 CREMA CENEFA BRONCE", "pv": 409.0}, "16567705": {"desc": "TEPLON 70X120 NATURAL CENEFA BEIGE", "pv": 135.0}, "16567726": {"desc": "TEPLON 
