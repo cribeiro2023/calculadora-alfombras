@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora Alfombras a Medida · Teplon & Salgueiro v12</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; padding: 0 !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      .page-break { page-break-before: always; }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-3 sm:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Cabecera principal -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800">v12</span>
+          <span id="cfg-tienda-badge" class="text-xs font-medium text-slate-500">Leroy Merlin Nigrán · Alfombras a Medida</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Calculadora de Alfombras a Medida</h1>
+        <p class="text-sm font-medium text-slate-600 mt-0.5">Presupuesto</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 no-print">
+        <div id="sync-status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="sync-text">Respaldo local activo · Sincronizando...</span>
+        </div>
+        <button id="btn-sync-now" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
+          Sincronizar CSV
+        </button>
+        <button id="btn-print" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+          Imprimir / PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Navegación de pestañas -->
+    <nav class="flex flex-wrap gap-2 no-print" aria-label="Secciones">
+      <button data-tab="teplon" type="button" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm transition cursor-pointer">
+        Teplon
+      </button>
+      <button data-tab="salgueiro" type="button" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+        Salgueiro
+      </button>
+      <button data-tab="configuracion" type="button" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+        Configuración
+      </button>
+    </nav>
+
+    <!-- ==================== PESTAÑA TEPLON ==================== -->
+    <section id="panel-teplon" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Entradas Teplon -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">Parámetros Teplon</h2>
+            <span class="text-xs text-slate-500">Bobina máx. <strong id="lbl-bobina-max">200</strong> cm</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Forma</label>
+              <select id="tp-forma" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-indigo-500 focus:outline-none">
+                <option value="rectangular">Rectangular</option>
+                <option value="redonda">Redonda</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="tp-codigo" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Referencia / Código Teplon</label>
+              <input id="tp-codigo" list="tp-refs-list" type="text" value="17389771" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono tabular-nums focus:border-indigo-500 focus:outline-none" />
+              <datalist id="tp-refs-list"></datalist>
+            </div>
+          </div>
+
+          <div id="tp-campos-rect" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="tp-ancho" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ancho (cm)</label>
+              <input id="tp-ancho" type="number" min="10" step="1" value="251" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="tp-largo" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Largo (cm)</label>
+              <input id="tp-largo" type="number" min="10" step="1" value="230" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div id="tp-campos-redonda" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="tp-diametro" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Diámetro (cm)</label>
+              <input id="tp-diametro" type="number" min="10" step="10" value="160" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+              <p class="text-[11px] text-slate-500 mt-1">Recomendado múltiplo de 10 cm.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Suplemento formas (€)</label>
+              <input id="tp-sup-formas" type="number" step="0.01" value="87.99" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label for="tp-cenefa" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Cenefa</label>
+              <select id="tp-cenefa" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                <option value="0">0 · Sin cenefa</option>
+                <option value="1">1 · Estándar 10 cm (Ref. 16274846)</option>
+                <option value="2">2 · Especial 25 cm (Ref. 17873212)</option>
+                <option value="3" selected>3 · Interior 5 cm (Ref. 82285321)</option>
+                <option value="4">4 · Interior 10 cm (Ref. 82285322)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col justify-end">
+              <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none">
+                <input id="tp-dto15" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-sm font-medium text-slate-800">Aplicar descuento (<span id="lbl-dto-pct">15</span>%)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Ficha de referencia seleccionada -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs text-slate-500">Designación</div>
+              <div id="tp-desc" class="text-sm font-bold text-slate-900">M2 TEPLON ORO/NATURAL</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">Precio m²</div>
+              <div id="tp-pv-m2" class="text-base font-bold text-indigo-700 tabular-nums">84,99 €</div>
+            </div>
+          </div>
+
+          <!-- Avisos y validaciones -->
+          <div id="tp-avisos" class="space-y-2"></div>
+        </div>
+
+        <!-- Resultado y PYXIS Teplon -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Desglose Económico</h2>
+
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600">Cantidad alfombra:</span>
+                <span id="tp-res-cant" class="font-semibold tabular-nums">0,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Importe tejido / base:</span>
+                <span id="tp-res-tejido" class="font-semibold tabular-nums">0,00 €</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Cenefa / suplemento:</span>
+                <span id="tp-res-cenefa" class="font-semibold tabular-nums">0,00 €</span>
+              </div>
+              <div id="tp-row-empalme" class="flex justify-between">
+                <span id="tp-lbl-empalme" class="text-slate-600">Empalme (Ref. 95239166):</span>
+                <span id="tp-res-empalme" class="font-semibold tabular-nums">No requiere</span>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-slate-100">
+                <span class="font-medium text-slate-700">Presupuesto bruto:</span>
+                <span id="tp-res-bruto" class="font-bold text-slate-900 tabular-nums">0,00 €</span>
+              </div>
+              <div class="flex justify-between text-emerald-700">
+                <span>Descuento:</span>
+                <span id="tp-res-dto" class="font-semibold tabular-nums">-0,00 €</span>
+              </div>
+              <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+                <span class="text-base font-bold text-slate-900">PVP Final:</span>
+                <span id="tp-res-pvp" class="text-2xl font-extrabold text-indigo-700 tabular-nums">0,00 €</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-100 rounded-2xl shadow-sm p-5 space-y-3 print-card no-print">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-300">Datos para PYXIS</h3>
+              <button id="btn-copy-tp" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition cursor-pointer no-print">
+                Copiar PYXIS
+              </button>
+            </div>
+            <pre id="tp-pyxis" class="text-xs font-mono bg-slate-950/70 rounded-xl p-3.5 overflow-x-auto whitespace-pre-wrap leading-relaxed text-slate-200"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA SALGUEIRO ==================== -->
+    <section id="panel-salgueiro" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">Parámetros Salgueiro</h2>
+            <span class="text-xs text-slate-500">Ancho máx. ref. <strong id="lbl-salg-max">4,00</strong> m</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="sg-ref" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Referencia</label>
+              <input id="sg-ref" list="sg-refs-list" type="text" value="87506202" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono tabular-nums focus:border-indigo-500 focus:outline-none" />
+              <datalist id="sg-refs-list"></datalist>
+            </div>
+            <div>
+              <label for="sg-ancho" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ancho (m)</label>
+              <input id="sg-ancho" type="number" min="0.1" step="0.05" value="2.30" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="sg-largo" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Largo (m)</label>
+              <input id="sg-largo" type="number" min="0.1" step="0.05" value="3.70" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div>
+              <div class="text-xs text-slate-500">Modelo / Colección</div>
+              <div id="sg-modelo-info" class="text-sm font-bold text-slate-900">TOULOUSE · ROSA</div>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer select-none text-sm">
+              <input id="sg-redonda" type="checkbox" class="w-4 h-4 rounded text-indigo-600" />
+              <span>Alfombra redonda (se calcula como cuadrada)</span>
+            </label>
+          </div>
+
+          <!-- Variantes / Acabados -->
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Acabados disponibles (mismo tipo y color)</div>
+            <div id="sg-variantes" class="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100"></div>
+          </div>
+
+          <div id="sg-avisos" class="space-y-2"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 print-card">
+            <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Resumen Presupuesto</h2>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600">Referencia seleccionada:</span>
+                <span id="sg-res-ref" class="font-mono font-bold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Superficie:</span>
+                <span id="sg-res-m2" class="font-semibold tabular-nums">0,00 m²</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Precio unitario:</span>
+                <span id="sg-res-pv" class="font-semibold tabular-nums">0,00 €</span>
+              </div>
+              <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+                <span class="text-base font-bold text-slate-900">Total estimado:</span>
+                <span id="sg-res-total" class="text-2xl font-extrabold text-indigo-700 tabular-nums">0,00 €</span>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <span class="font-semibold">Designación:</span> <span id="sg-res-desc">—</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-100 rounded-2xl shadow-sm p-5 space-y-3 print-card no-print">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-indigo-300">Datos para PYXIS</h3>
+              <button id="btn-copy-sg" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition cursor-pointer no-print">
+                Copiar PYXIS
+              </button>
+            </div>
+            <pre id="sg-pyxis" class="text-xs font-mono bg-slate-950/70 rounded-xl p-3.5 overflow-x-auto whitespace-pre-wrap leading-relaxed text-slate-200"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA CONFIGURACIÓN (NUEVA EN v9) ==================== -->
+    <section id="panel-configuracion" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Datos de tienda y reglas de cálculo -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">Tienda, Descuentos y Límites</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Se guardan automáticamente en este navegador (<code class="bg-slate-100 px-1 rounded">localStorage</code>).</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-tienda" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nombre de tienda / centro</label>
+              <input id="cfg-tienda" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-dto" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Descuento Teplon (%)</label>
+              <input id="cfg-dto" type="number" min="0" max="90" step="0.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-bobina" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ancho bobina Teplon (cm)</label>
+              <input id="cfg-bobina" type="number" min="50" step="5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-sup-redonda" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Suplemento redonda Teplon (€)</label>
+              <input id="cfg-sup-redonda" type="number" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-salgueiro-max" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ancho aviso Salgueiro (m)</label>
+              <input id="cfg-salgueiro-max" type="number" min="1" step="0.1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-empalme-ref" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Ref. Empalme / Unión</label>
+              <input id="cfg-empalme-ref" type="text" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-empalme-pv" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Precio Empalme (€/ml)</label>
+              <input id="cfg-empalme-pv" type="number" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="flex items-end">
+              <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer w-full">
+                <input id="cfg-auto-sync" type="checkbox" class="w-4 h-4 rounded text-indigo-600" />
+                <span class="text-xs font-semibold text-slate-700">Sincronizar CSV al iniciar</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="btn-save-cfg" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+              Guardar configuración
+            </button>
+            <button id="btn-reset-cfg" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+              Restaurar valores por defecto
+            </button>
+          </div>
+          <div id="cfg-feedback" class="text-xs font-medium text-emerald-700 hidden"></div>
+        </div>
+
+        <!-- Fuentes de datos CSV y JSON -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">Orígenes CSV y Respaldo de Datos</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Configura las URLs de hojas publicadas en CSV o importa/exporta tu ajuste completo en JSON.</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="cfg-csv-teplon" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">URL CSV Tarifa Teplon</label>
+              <input id="cfg-csv-teplon" type="url" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="cfg-csv-salgueiro" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">URL CSV Tarifa Salgueiro</label>
+              <input id="cfg-csv-salgueiro" type="url" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
+              Exportar configuración (.json)
+            </button>
+            <label class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
+              Importar configuración (.json)
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Tabla editable de cenefas Teplon -->
+        <div class="lg:col-span-12 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Códigos y Precios de Cenefas Teplon</h2>
+              <p class="text-xs text-slate-500">Ajusta referencias, nombre o precio por metro lineal (€/ml) de cada tipo de cenefa.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                  <th class="py-2.5 px-3">Clave</th>
+                  <th class="py-2.5 px-3">Nombre</th>
+                  <th class="py-2.5 px-3">Referencia</th>
+                  <th class="py-2.5 px-3">PV €/ml</th>
+                </tr>
+              </thead>
+              <tbody id="cfg-cenefas-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = "alfombras_calc_v9_config";
+
+    const DEFAULT_CONFIG = {
+      tienda: "Leroy Merlin Nigrán · Alfombras a Medida",
+      descuentoTeplon: 15,
+      bobinaMaxCm: 200,
+      suplementoRedondaTeplon: 87.99,
+      salgueiroAnchoMaxM: 4.0,
+      autoSyncCsv: true,
+      empalmeRef: "95239166",
+      empalmePv: 22.99,
+      csvTeplonUrl: "",
+      csvSalgueiroUrl: "",
+      cenefas: {
+        "0": { nombre: "Sin cenefa", ref: "", pv: 0 },
+        "1": { nombre: "Estándar 10 cm", ref: "16274846", pv: 22.99 },
+        "2": { nombre: "Especial 25 cm", ref: "17873212", pv: 25.29 },
+        "3": { nombre: "Interior 5 cm", ref: "82285321", pv: 26.99 },
+        "4": { nombre: "Interior 10 cm", ref: "82285322", pv: 26.99 }
+      }
+    };
+
+    const BASE_TEPLON = [
+      { ref: "17389771", desc: "M2 TEPLON ORO/NATURAL", pv: 84.99 },
+      { ref: "16274692", desc: "M2 TEPLON CREMA/BRONCE", pv: 84.99 },
+      { ref: "16274706", desc: "M2 TEPLON BEIGE/NATURAL", pv: 84.99 },
+      { ref: "16274713", desc: "M2 TEPLON NEGRO/GRIS", pv: 85.99 },
+      { ref: "16274846", desc: "ML CONF CENEFA TEPLON ESTANDAR 10 CM", pv: 22.99 }
+    ];
+
+    const CATALOGO_SALGUEIRO = [
+      { ref: "87506202", desc: "TOULOUSE ROSA", tipo: "TOULOUSE", color: "ROSA", acabado: "SIN ACABADO", pv: 52.99 },
+      { ref: "87506203", desc: "TOULOUSE ROSA", tipo: "TOULOUSE", color: "ROSA", acabado: "CINTA", pv: 56.99 },
+      { ref: "87506204", desc: "TOULOUSE ROSA", tipo: "TOULOUSE", color: "ROSA", acabado: "SEMIVISIBLE", pv: 62.99 },
+      { ref: "87506205", desc: "TOULOUSE ROSA", tipo: "TOULOUSE", color: "ROSA", acabado: "PREMIUM", pv: 69.99 },
+      { ref: "87964373", desc: "METZ ANTRACITA", tipo: "METZ", color: "ANTRACITA", acabado: "STARLINE", pv: 59.99 }
+    ];
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_CONFIG);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_CONFIG),
+          ...parsed,
+          cenefas: {
+            ...structuredClone(DEFAULT_CONFIG.cenefas),
+            ...(parsed.cenefas || {})
+          }
+        };
+      } catch {
+        return structuredClone(DEFAULT_CONFIG);
+      }
+    }
+
+    function saveConfig(cfg) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    let config = loadConfig();
+    let teplonData = [...BASE_TEPLON];
+    let salgueiroData = [...CATALOGO_SALGUEIRO];
+    let selectedSalgueiroRef = document.getElementById("sg-ref").value.trim() || "87506202";
+
+    const fmtEur = (n) => (Number.isFinite(n) ? n : 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    const fmtNum = (n, dec = 2) => (Number.isFinite(n) ? n : 0).toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+
+    function populateDatalists() {
+      const tpList = document.getElementById("tp-refs-list");
+      tpList.innerHTML = teplonData.map(item => `<option value="${item.ref}">${item.desc}</option>`).join("");
+
+      const sgList = document.getElementById("sg-refs-list");
+      sgList.innerHTML = salgueiroData.map(item => `<option value="${item.ref}">${item.desc} (${item.acabado})</option>`).join("");
+    }
+
+    function applyConfigToUI() {
+      document.getElementById("cfg-tienda-badge").textContent = config.tienda;
+      document.getElementById("lbl-bobina-max").textContent = config.bobinaMaxCm;
+      document.getElementById("lbl-dto-pct").textContent = config.descuentoTeplon;
+      document.getElementById("lbl-salg-max").textContent = fmtNum(config.salgueiroAnchoMaxM, 2);
+
+      const supInput = document.getElementById("tp-sup-formas");
+      if (document.activeElement !== supInput) {
+        supInput.value = config.suplementoRedondaTeplon;
+      }
+
+      document.getElementById("cfg-tienda").value = config.tienda;
+      document.getElementById("cfg-dto").value = config.descuentoTeplon;
+      document.getElementById("cfg-bobina").value = config.bobinaMaxCm;
+      document.getElementById("cfg-sup-redonda").value = config.suplementoRedondaTeplon;
+      document.getElementById("cfg-salgueiro-max").value = config.salgueiroAnchoMaxM;
+      document.getElementById("cfg-empalme-ref").value = config.empalmeRef || "95239166";
+      document.getElementById("cfg-empalme-pv").value = config.empalmePv ?? 22.99;
+      document.getElementById("cfg-auto-sync").checked = Boolean(config.autoSyncCsv);
+      document.getElementById("cfg-csv-teplon").value = config.csvTeplonUrl || "";
+      document.getElementById("cfg-csv-salgueiro").value = config.csvSalgueiroUrl || "";
+
+      // Actualizar selector de cenefas en Teplon
+      const selCenefa = document.getElementById("tp-cenefa");
+      const currentVal = selCenefa.value;
+      selCenefa.innerHTML = Object.entries(config.cenefas).map(([key, c]) => {
+        const refTxt = c.ref ? ` · Ref. ${c.ref}` : "";
+        return `<option value="${key}">${key} · ${c.nombre}${refTxt} (${fmtEur(c.pv)})</option>`;
+      }).join("");
+      if (config.cenefas[currentVal]) selCenefa.value = currentVal;
+
+      // Renderizar tabla editable de cenefas en Configuración
+      const tbody = document.getElementById("cfg-cenefas-body");
+      tbody.innerHTML = Object.entries(config.cenefas).map(([key, c]) => `
+        <tr data-cenefa-key="${key}">
+          <td class="py-2 px-3 font-mono font-semibold">${key}</td>
+          <td class="py-2 px-3"><input type="text" class="cfg-c-nombre w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" value="${c.nombre.replace(/"/g, "&quot;")}" /></td>
+          <td class="py-2 px-3"><input type="text" class="cfg-c-ref w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono" value="${(c.ref || "").replace(/"/g, "&quot;")}" /></td>
+          <td class="py-2 px-3"><input type="number" step="0.01" min="0" class="cfg-c-pv w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm tabular-nums" value="${c.pv}" /></td>
+        </tr>
+      `).join("");
+
+      calcTeplon();
+      calcSalgueiro();
+    }
+
+    function getTeplonItem(ref) {
+      const clean = (ref || "").trim();
+      return teplonData.find(x => x.ref === clean) || teplonData[0] || { ref: "17389771", desc: "M2 TEPLON ORO/NATURAL", pv: 84.99 };
+    }
+
+    function calcTeplon() {
+      const forma = document.getElementById("tp-forma").value;
+      const item = getTeplonItem(document.getElementById("tp-codigo").value);
+      const cenefaKey = document.getElementById("tp-cenefa").value;
+      const cenefa = config.cenefas[cenefaKey] || DEFAULT_CONFIG.cenefas["0"];
+      const aplicarDto = document.getElementById("tp-dto15").checked;
+
+      document.getElementById("tp-campos-rect").classList.toggle("hidden", forma !== "rectangular");
+      document.getElementById("tp-campos-redonda").classList.toggle("hidden", forma !== "redonda");
+      document.getElementById("tp-desc").textContent = `${item.ref} · ${item.desc}`;
+      document.getElementById("tp-pv-m2").textContent = fmtEur(item.pv);
+
+      const avisos = [];
+      let cantidad = 0;
+      let importeTejido = 0;
+      let importeCenefa = 0;
+      let mlEmpalme = 0;
+      let importeEmpalme = 0;
+      let requiereEmpalme = false;
+      let anchoMaxSinEmpalme = config.bobinaMaxCm;
+      let medidasTexto = "";
+      const empalmeRef = (config.empalmeRef || "95239166").trim();
+      const empalmePv = parseFloat(config.empalmePv) || 0;
+
+      if (forma === "rectangular") {
+        const anchoCm = Math.max(0, parseFloat(document.getElementById("tp-ancho").value) || 0);
+        const largoCm = Math.max(0, parseFloat(document.getElementById("tp-largo").value) || 0);
+        cantidad = (anchoCm / 100) * (largoCm / 100);
+        importeTejido = cantidad * item.pv;
+
+        const perimetroM = ((anchoCm + largoCm) * 2) / 100;
+        importeCenefa = cenefaKey === "0" ? 0 : perimetroM * (parseFloat(cenefa.pv) || 0);
+        medidasTexto = `${anchoCm} x ${largoCm} cm`;
+
+        // Ancho máximo sin empalme según hoja Presupuesto Teplon (celdas C7 / J7):
+        // cenefa 1 (estándar 10 cm): 210 cm | cenefa 2 (especial 25 cm): 250 cm | resto: bobinaMaxCm (200 cm)
+        anchoMaxSinEmpalme = cenefaKey === "2" ? 250 : (cenefaKey === "1" ? 210 : (parseFloat(config.bobinaMaxCm) || 200));
+        if (anchoCm > anchoMaxSinEmpalme) {
+          requiereEmpalme = true;
+          mlEmpalme = largoCm / 100;
+          importeEmpalme = mlEmpalme * empalmePv;
+          avisos.push(`Requiere empalme (${fmtNum(mlEmpalme, 2)} ml) - Ref. unión ${empalmeRef} (ancho ${anchoCm} cm > ${anchoMaxSinEmpalme} cm).`);
+        } else {
+          avisos.push(`Sin empalme (ancho ${anchoCm} cm OK, máx. ${anchoMaxSinEmpalme} cm con esta cenefa).`);
+        }
+      } else {
+        const diamCm = Math.max(0, parseFloat(document.getElementById("tp-diametro").value) || 0);
+        const supFormas = parseFloat(document.getElementById("tp-sup-formas").value);
+        const supVal = Number.isFinite(supFormas) ? supFormas : config.suplementoRedondaTeplon;
+
+        cantidad = (diamCm / 100) * Math.PI;
+        importeTejido = cantidad * item.pv;
+        const mlCenefa = (diamCm / 100) * 2;
+        importeCenefa = (cenefaKey === "1" ? mlCenefa * (parseFloat(cenefa.pv) || 0) : 0) + supVal;
+        medidasTexto = `Diámetro ${diamCm} cm`;
+
+        if (diamCm % 10 !== 0) {
+          avisos.push("El diámetro suele solicitarse en múltiplos de 10 cm.");
+        }
+      }
+
+      if (cenefaKey !== "0" && cenefa.ref) {
+        avisos.push(`Cenefa seleccionada: ${cenefa.nombre} (Ref. ${cenefa.ref}).`);
+      }
+
+      const bruto = importeTejido + importeCenefa + importeEmpalme;
+      const dtoPct = aplicarDto ? (parseFloat(config.descuentoTeplon) || 0) : 0;
+      const importeDto = bruto * (dtoPct / 100);
+      const pvpFinal = bruto - importeDto;
+
+      document.getElementById("tp-res-cant").textContent = `${fmtNum(cantidad, 2)} m²`;
+      document.getElementById("tp-res-tejido").textContent = fmtEur(importeTejido);
+      document.getElementById("tp-res-cenefa").textContent = fmtEur(importeCenefa);
+      const lblEmp = document.getElementById("tp-lbl-empalme");
+      const resEmp = document.getElementById("tp-res-empalme");
+      if (requiereEmpalme) {
+        lblEmp.textContent = `Empalme ${fmtNum(mlEmpalme, 2)} ml (Ref. ${empalmeRef}):`;
+        resEmp.textContent = fmtEur(importeEmpalme);
+        resEmp.className = "font-semibold tabular-nums text-amber-700";
+      } else {
+        lblEmp.textContent = `Empalme (Ref. ${empalmeRef}):`;
+        resEmp.textContent = "No requiere (0,00 €)";
+        resEmp.className = "font-medium tabular-nums text-slate-500";
+      }
+      document.getElementById("tp-res-bruto").textContent = fmtEur(bruto);
+      document.getElementById("tp-res-dto").textContent = `-${fmtEur(importeDto)}`;
+      document.getElementById("tp-res-pvp").textContent = fmtEur(pvpFinal);
+
+      document.getElementById("tp-avisos").innerHTML = avisos.map(a => {
+        const isOk = a.startsWith("Sin empalme");
+        const cls = isOk
+          ? "bg-emerald-50 text-emerald-900 border-emerald-200"
+          : "bg-amber-50 text-amber-900 border-amber-200";
+        return `<div class="text-xs px-3 py-2 rounded-xl border ${cls}">${a}</div>`;
+      }).join("");
+
+      const pyxisLines = [
+        `PROVEEDOR: TEPLON (${config.tienda})`,
+        `REFERENCIA: ${item.ref} - ${item.desc}`,
+        `FORMA / MEDIDAS: ${forma.toUpperCase()} (${medidasTexto})`,
+        `CANTIDAD: ${fmtNum(cantidad, 2)}`,
+        `CENEFA: ${cenefaKey} - ${cenefa.nombre}${cenefa.ref ? ` [${cenefa.ref}]` : ""}`,
+        `EMPALME: ${requiereEmpalme ? `SI - ${fmtNum(mlEmpalme, 2)} ml [${empalmeRef}]` : "NO"}`,
+        `DTO: ${aplicarDto ? `${dtoPct}%` : "0%"}`,
+        `PVP FINAL: ${fmtNum(pvpFinal, 2)} EUR`
+      ];
+      document.getElementById("tp-pyxis").textContent = pyxisLines.join("\n");
+    }
+
+    function calcSalgueiro() {
+      const refInput = document.getElementById("sg-ref").value.trim();
+      const anchoM = Math.max(0, parseFloat(document.getElementById("sg-ancho").value) || 0);
+      const largoM = Math.max(0, parseFloat(document.getElementById("sg-largo").value) || 0);
+      const redonda = document.getElementById("sg-redonda").checked;
+
+      const baseItem = salgueiroData.find(x => x.ref === refInput) || salgueiroData.find(x => x.ref === selectedSalgueiroRef) || salgueiroData[0];
+      const variantes = salgueiroData.filter(x => x.tipo === baseItem.tipo && x.color === baseItem.color);
+      const activeItem = variantes.find(x => x.ref === selectedSalgueiroRef) || variantes.find(x => x.ref === refInput) || baseItem;
+      selectedSalgueiroRef = activeItem.ref;
+
+      document.getElementById("sg-modelo-info").textContent = `${activeItem.tipo} · ${activeItem.color}`;
+
+      const contVar = document.getElementById("sg-variantes");
+      contVar.innerHTML = variantes.map(v => {
+        const checked = v.ref === activeItem.ref ? "checked" : "";
+        const activeCls = v.ref === activeItem.ref ? "bg-indigo-50/80" : "bg-white hover:bg-slate-50";
+        return `
+          <label class="flex items-center justify-between px-3.5 py-2.5 cursor-pointer transition ${activeCls}" data-sg-select="${v.ref}">
+            <div class="flex items-center gap-2.5">
+              <input type="radio" name="sg-acabado-radio" value="${v.ref}" ${checked} class="text-indigo-600" />
+              <div>
+                <div class="text-sm font-semibold text-slate-900">${v.acabado}</div>
+                <div class="text-xs font-mono text-slate-500">Ref. ${v.ref}</div>
+              </div>
+            </div>
+            <div class="text-sm font-bold text-slate-800 tabular-nums">${fmtEur(v.pv)}</div>
+          </label>
+        `;
+      }).join("");
+
+      contVar.querySelectorAll("[data-sg-select]").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedSalgueiroRef = el.getAttribute("data-sg-select");
+          document.getElementById("sg-ref").value = selectedSalgueiroRef;
+          calcSalgueiro();
+        });
+      });
+
+      const m2 = anchoM * largoM;
+      const total = m2 * activeItem.pv;
+      const avisos = [];
+
+      if (anchoM > config.salgueiroAnchoMaxM) {
+        avisos.push(`Ancho (${fmtNum(anchoM, 2)} m) superior al umbral configurado (${fmtNum(config.salgueiroAnchoMaxM, 2)} m).`);
+      }
+      if (redonda && Math.abs(anchoM - largoM) > 0.001) {
+        avisos.push("Marcada alfombra redonda con ancho y largo distintos.");
+      }
+
+      document.getElementById("sg-avisos").innerHTML = avisos.map(a =>
+        `<div class="text-xs px-3 py-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-200">${a}</div>`
+      ).join("");
+
+      const dimsCm = `${Math.round(anchoM * 100)} x ${Math.round(largoM * 100)} cm${redonda ? " (REDONDA)" : ""}`;
+      const descCompleta = `${activeItem.desc} ${activeItem.acabado}${redonda ? " (REDONDA)" : ""}`;
+
+      document.getElementById("sg-res-ref").textContent = activeItem.ref;
+      document.getElementById("sg-res-m2").textContent = `${fmtNum(m2, 2)} m²`;
+      document.getElementById("sg-res-pv").textContent = fmtEur(activeItem.pv);
+      document.getElementById("sg-res-total").textContent = fmtEur(total);
+      document.getElementById("sg-res-desc").textContent = descCompleta;
+
+      document.getElementById("sg-pyxis").textContent = [
+        `PROVEEDOR: SALGUEIRO (${config.tienda})`,
+        `CODIGO: ${activeItem.ref}`,
+        `CANTIDAD: ${fmtNum(m2, 2)}`,
+        `DIMENSIONES: ${dimsCm}`,
+        `TIPO: ${descCompleta}`,
+        `TOTAL: ${fmtNum(total, 2)} EUR`
+      ].join("\n");
+    }
+
+    function setSyncStatus(state, message) {
+      const dot = document.getElementById("sync-dot");
+      const text = document.getElementById("sync-text");
+      dot.className = "w-2 h-2 rounded-full " + (
+        state === "ok" ? "bg-emerald-500" :
+        state === "warn" ? "bg-amber-500" : "bg-rose-500"
+      );
+      text.textContent = message;
+    }
+
+    function fetchCsv(url) {
+      return new Promise((resolve, reject) => {
+        if (!url) return reject(new Error("Sin URL CSV"));
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: (res) => resolve(res.data || []),
+          error: (err) => reject(err)
+        });
+      });
+    }
+
+    async function syncCsvSources() {
+      if (!config.csvTeplonUrl && !config.csvSalgueiroUrl) {
+        setSyncStatus("warn", "Respaldo local activo (sin URLs CSV)");
+        return;
+      }
+      setSyncStatus("warn", "Sincronizando tarifas CSV...");
+      let loadedAny = false;
+
+      if (config.csvTeplonUrl) {
+        try {
+          const rows = await fetchCsv(config.csvTeplonUrl);
+          const parsed = rows
+            .map(r => ({
+              ref: String(r.Referencia || r.ref || "").trim(),
+              desc: String(r["Designación"] || r.Designacion || r.desc || "").trim(),
+              pv: parseFloat(String(r["PV €"] || r.PV || r.pv || "0").replace(",", "."))
+            }))
+            .filter(x => x.ref && !Number.isNaN(x.pv));
+          if (parsed.length) {
+            teplonData = parsed;
+            loadedAny = true;
+          }
+        } catch {}
+      }
+
+      if (config.csvSalgueiroUrl) {
+        try {
+          const rows = await fetchCsv(config.csvSalgueiroUrl);
+          const parsed = rows
+            .map(r => ({
+              ref: String(r.Referencia || r.ref || "").trim(),
+              desc: String(r["Designación"] || r.Designacion || r.desc || "").trim(),
+              tipo: String(r.Tipo || r.tipo || "").trim(),
+              color: String(r.Color || r.color || "").trim(),
+              acabado: String(r.Acabado || r.acabado || "ESTÁNDAR").trim(),
+              pv: parseFloat(String(r["PV €"] || r.PV || r.pv || "0").replace(",", "."))
+            }))
+            .filter(x => x.ref && !Number.isNaN(x.pv));
+          if (parsed.length) {
+            salgueiroData = parsed;
+            loadedAny = true;
+          }
+        } catch {}
+      }
+
+      populateDatalists();
+      calcTeplon();
+      calcSalgueiro();
+
+      if (loadedAny) {
+        setSyncStatus("ok", "Tarifas CSV sincronizadas");
+      } else {
+        setSyncStatus("warn", "Respaldo local activo · CSV no disponible");
+      }
+    }
+
+    // Pestañas
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const active = b.getAttribute("data-tab") === target;
+          b.className = "tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer " + (
+            active ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
+          );
+        });
+        document.querySelectorAll(".tab-panel").forEach(p => {
+          p.classList.toggle("hidden", p.id !== `panel-${target}`);
+        });
+      });
+    });
+
+    // Eventos cálculo
+    ["tp-forma", "tp-codigo", "tp-ancho", "tp-largo", "tp-diametro", "tp-sup-formas", "tp-cenefa", "tp-dto15"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcTeplon);
+      document.getElementById(id).addEventListener("change", calcTeplon);
+    });
+
+    ["sg-ref", "sg-ancho", "sg-largo", "sg-redonda"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcSalgueiro);
+      document.getElementById(id).addEventListener("change", calcSalgueiro);
+    });
+
+    // Guardar configuración
+    document.getElementById("btn-save-cfg").addEventListener("click", () => {
+      const updatedCenefas = { ...config.cenefas };
+      document.querySelectorAll("#cfg-cenefas-body tr").forEach(tr => {
+        const k = tr.getAttribute("data-cenefa-key");
+        updatedCenefas[k] = {
+          nombre: tr.querySelector(".cfg-c-nombre").value.trim() || `Cenefa ${k}`,
+          ref: tr.querySelector(".cfg-c-ref").value.trim(),
+          pv: parseFloat(tr.querySelector(".cfg-c-pv").value) || 0
+        };
+      });
+
+      config = {
+        tienda: document.getElementById("cfg-tienda").value.trim() || DEFAULT_CONFIG.tienda,
+        descuentoTeplon: parseFloat(document.getElementById("cfg-dto").value) || 0,
+        bobinaMaxCm: parseFloat(document.getElementById("cfg-bobina").value) || 200,
+        suplementoRedondaTeplon: parseFloat(document.getElementById("cfg-sup-redonda").value) || 0,
+        salgueiroAnchoMaxM: parseFloat(document.getElementById("cfg-salgueiro-max").value) || 4,
+        empalmeRef: document.getElementById("cfg-empalme-ref").value.trim() || "95239166",
+        empalmePv: parseFloat(document.getElementById("cfg-empalme-pv").value) || 0,
+        autoSyncCsv: document.getElementById("cfg-auto-sync").checked,
+        csvTeplonUrl: document.getElementById("cfg-csv-teplon").value.trim(),
+        csvSalgueiroUrl: document.getElementById("cfg-csv-salgueiro").value.trim(),
+        cenefas: updatedCenefas
+      };
+
+      saveConfig(config);
+      applyConfigToUI();
+
+      const fb = document.getElementById("cfg-feedback");
+      fb.textContent = "Configuración guardada correctamente.";
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 3000);
+    });
+
+    document.getElementById("btn-reset-cfg").addEventListener("click", () => {
+      config = structuredClone(DEFAULT_CONFIG);
+      saveConfig(config);
+      applyConfigToUI();
+      const fb = document.getElementById("cfg-feedback");
+      fb.textContent = "Valores por defecto restaurados.";
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 3000);
+    });
+
+    // Exportar / Importar JSON
+    document.getElementById("btn-export-json").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "config-alfombras-v9.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("input-import-json").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        config = {
+          ...structuredClone(DEFAULT_CONFIG),
+          ...data,
+          cenefas: { ...structuredClone(DEFAULT_CONFIG.cenefas), ...(data.cenefas || {}) }
+        };
+        saveConfig(config);
+        applyConfigToUI();
+        alert("Configuración importada correctamente.");
+      } catch {
+        alert("El archivo JSON no es válido.");
+      }
+      e.target.value = "";
+    });
+
+    // Copiar PYXIS e Imprimir
+    async function copyText(text, btn) {
+      const prev = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "¡Copiado!";
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        btn.textContent = "¡Copiado!";
+      }
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    }
+
+    document.getElementById("btn-copy-tp").addEventListener("click", (e) => {
+      copyText(document.getElementById("tp-pyxis").textContent, e.currentTarget);
+    });
+
+    document.getElementById("btn-copy-sg").addEventListener("click", (e) => {
+      copyText(document.getElementById("sg-pyxis").textContent, e.currentTarget);
+    });
+
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-sync-now").addEventListener("click", syncCsvSources);
+
+    // Arranque
+    populateDatalists();
+    applyConfigToUI();
+    if (config.autoSyncCsv) {
+      syncCsvSources();
+    } else {
+      setSyncStatus("warn", "Sincronización automática desactivada");
+    }
+  </script>
+</body>
+</html>
